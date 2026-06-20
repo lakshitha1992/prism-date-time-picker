@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Prism · Date & Time Picker</title>
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0f1e;
+            --surface-1: rgba(18, 24, 42, 0.8);
+            --surface-2: rgba(22, 30, 52, 0.7);
+            --border-subtle: rgba(148, 163, 184, 0.1);
+            --border-glow: rgba(99, 102, 241, 0.25);
+            --accent-indigo: #6366f1;
+            --accent-rose: #f43f5e;
+            --accent-violet: #8b5cf6;
+            --accent-teal: #14b8a6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --gradient-card: linear-gradient(160deg, rgba(30, 41, 67, 0.75) 0%, rgba(15, 23, 42, 0.85) 40%, rgba(10, 16, 30, 0.9) 100%);
+            --shadow-card: 0 25px 60px -18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            --shadow-card-hover: 0 35px 70px -20px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            --transition-smooth: 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+            --transition-bounce: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg-deep);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Ambient mesh gradient background */
+        .bg-mesh {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 15% 25%, rgba(99, 102, 241, 0.08) 0%, transparent 55%),
+                radial-gradient(ellipse 70% 55% at 75% 60%, rgba(244, 63, 94, 0.07) 0%, transparent 55%),
+                radial-gradient(ellipse 60% 50% at 50% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 55%),
+                radial-gradient(ellipse 50% 40% at 30% 70%, rgba(20, 184, 166, 0.04) 0%, transparent 50%);
+            animation: meshShift 20s ease-in-out infinite alternate;
+        }
+        @keyframes meshShift {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(15px, -10px) scale(1.02);
+            }
+            66% {
+                transform: translate(-10px, 15px) scale(0.98);
+            }
+            100% {
+                transform: translate(5px, -5px) scale(1.01);
+            }
+        }
+
+        /* Floating orbs */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.07;
+            pointer-events: none;
+            z-index: 0;
+            animation: orbFloat 14s ease-in-out infinite alternate;
+        }
+        .orb-1 {
+            width: 450px;
+            height: 450px;
+            background: #6366f1;
+            top: -120px;
+            left: -90px;
+        }
+        .orb-2 {
+            width: 380px;
+            height: 380px;
+            background: #f43f5e;
+            bottom: -100px;
+            right: -70px;
+            animation-delay: -5s;
+            animation-duration: 16s;
+        }
+        .orb-3 {
+            width: 280px;
+            height: 280px;
+            background: #8b5cf6;
+            top: 45%;
+            left: 55%;
+            animation-delay: -9s;
+            animation-duration: 18s;
+        }
+        .orb-4 {
+            width: 200px;
+            height: 200px;
+            background: #14b8a6;
+            top: 15%;
+            right: 20%;
+            animation-delay: -3s;
+            animation-duration: 15s;
+            opacity: 0.05;
+        }
+
+        @keyframes orbFloat {
+            0% {
+                transform: translate(0, 0) scale(1) rotate(0deg);
+            }
+            25% {
+                transform: translate(40px, -30px) scale(1.1) rotate(3deg);
+            }
+            50% {
+                transform: translate(-25px, 35px) scale(0.92) rotate(-2deg);
+            }
+            75% {
+                transform: translate(30px, 15px) scale(1.05) rotate(1deg);
+            }
+            100% {
+                transform: translate(-15px, -20px) scale(0.96) rotate(-1deg);
+            }
+        }
+
+        /* Card with glass morphism */
+        .card-prism {
+            background: var(--gradient-card);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-card);
+            transition: transform var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+        }
+        .card-prism:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-card-hover);
+            border-color: rgba(148, 163, 184, 0.18);
+        }
+
+        /* Card inner glow line at top */
+        .card-prism::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20px;
+            right: 20px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.08), transparent);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Decorative corner accents */
+        .card-accent {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.5;
+        }
+        .card-accent-tl {
+            top: 16px;
+            left: 16px;
+            width: 40px;
+            height: 40px;
+            border-top: 1.5px solid rgba(255, 255, 255, 0.12);
+            border-left: 1.5px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px 0 0 0;
+        }
+        .card-accent-br {
+            bottom: 16px;
+            right: 16px;
+            width: 40px;
+            height: 40px;
+            border-bottom: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-right: 1.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0 0 12px 0;
+        }
+
+        /* Day cell */
+        .day-cell {
+            transition: all 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+            border-radius: 0.9rem;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            font-weight: 500;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+            color: #cbd5e1;
+            background: transparent;
+            border: 1.5px solid transparent;
+        }
+        .day-cell:not(.empty):not(.prev-month):hover {
+            background: rgba(99, 102, 241, 0.18);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.2);
+            color: #e0e7ff;
+            font-weight: 600;
+        }
+        .day-cell:not(.empty):not(.prev-month):active {
+            transform: scale(0.9);
+            transition: transform 0.1s ease;
+        }
+        .day-cell.selected-day {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 60%, #a78bfa 100%);
+            color: #fff !important;
+            box-shadow: 0 10px 28px -6px rgba(99, 102, 241, 0.55), 0 0 0 3px rgba(99, 102, 241, 0.15);
+            font-weight: 700;
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+        .day-cell.today-ring {
+            border: 2px solid rgba(165, 180, 252, 0.6);
+            color: #e2e8ff;
+            font-weight: 700;
+            box-shadow: 0 0 16px rgba(165, 180, 252, 0.12);
+        }
+        .day-cell.today-ring.selected-day {
+            border-color: transparent;
+            box-shadow: 0 10px 28px -6px rgba(99, 102, 241, 0.55), 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+        .day-cell.prev-month {
+            color: rgba(100, 116, 139, 0.3);
+            cursor: default;
+            font-weight: 400;
+        }
+
+        /* Time chip */
+        .time-chip {
+            transition: all 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+            border: 1.5px solid rgba(148, 163, 184, 0.15);
+            cursor: pointer;
+            user-select: none;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .time-chip:hover {
+            background: rgba(244, 63, 94, 0.12);
+            border-color: rgba(251, 113, 133, 0.35);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px -4px rgba(244, 63, 94, 0.15);
+            color: #fecdd3;
+        }
+        .time-chip:active {
+            transform: scale(0.93);
+            transition: transform 0.1s ease;
+        }
+        .time-chip.active {
+            background: rgba(244, 63, 94, 0.22);
+            border-color: rgba(251, 113, 133, 0.55);
+            color: #fecdd3;
+            font-weight: 600;
+            box-shadow: 0 6px 20px -4px rgba(244, 63, 94, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        /* Digital clock */
+        .digital-clock-container {
+            background: rgba(8, 14, 26, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.55), 0 0 40px rgba(244, 63, 94, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.02);
+            border-radius: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .digital-clock-container::after {
+            content: '';
+            position: absolute;
+            inset: 1px;
+            border-radius: 1.9rem;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 50%, rgba(0, 0, 0, 0.15) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        .digital-digit {
+            font-family: 'JetBrains Mono', 'Inter', monospace;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0 28px rgba(244, 63, 94, 0.35), 0 0 8px rgba(244, 63, 94, 0.15);
+            letter-spacing: -0.02em;
+            position: relative;
+            z-index: 2;
+        }
+        .seconds-ring {
+            transition: stroke-dashoffset 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+
+        @keyframes glowPulse {
+            0%,
+            100% {
+                box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.55), 0 0 40px rgba(244, 63, 94, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.02);
+            }
+            50% {
+                box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.55), 0 0 55px rgba(244, 63, 94, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.03);
+            }
+        }
+        .glow-pulse {
+            animation: glowPulse 3.5s ease-in-out infinite;
+        }
+
+        /* Buttons */
+        .btn-glow-indigo {
+            transition: all var(--transition-smooth);
+            box-shadow: 0 4px 16px -4px rgba(99, 102, 241, 0.35);
+        }
+        .btn-glow-indigo:hover {
+            box-shadow: 0 8px 28px -4px rgba(99, 102, 241, 0.5), 0 0 0 4px rgba(99, 102, 241, 0.1);
+            transform: translateY(-2px);
+        }
+        .btn-glow-indigo:active {
+            transform: scale(0.95);
+        }
+        .btn-glow-rose {
+            transition: all var(--transition-smooth);
+            box-shadow: 0 4px 16px -4px rgba(244, 63, 94, 0.35);
+        }
+        .btn-glow-rose:hover {
+            box-shadow: 0 8px 28px -4px rgba(244, 63, 94, 0.5), 0 0 0 4px rgba(244, 63, 94, 0.1);
+            transform: translateY(-2px);
+        }
+        .btn-glow-rose:active {
+            transform: scale(0.95);
+        }
+
+        /* AM/PM toggle */
+        .ampm-btn {
+            transition: all 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+            cursor: pointer;
+            border-radius: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+        }
+        .ampm-btn.active-ampm {
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.85) 0%, rgba(251, 113, 133, 0.75) 100%);
+            color: #fff;
+            box-shadow: 0 6px 18px -4px rgba(244, 63, 94, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        /* Nav button */
+        .nav-btn {
+            transition: all 0.22s ease;
+            border-radius: 0.85rem;
+        }
+        .nav-btn:hover {
+            background: rgba(99, 102, 241, 0.3);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        }
+        .nav-btn:active {
+            transform: scale(0.88);
+        }
+
+        /* Selection bar */
+        .selection-bar {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.08));
+            border: 1px solid rgba(99, 102, 241, 0.22);
+            border-radius: 1rem;
+            animation: barSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes barSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Colon pulse */
+        @keyframes pulse-colon {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.25;
+            }
+        }
+        .pulse-colon {
+            animation: pulse-colon 1.3s ease-in-out infinite;
+        }
+
+        /* Fade in */
+        @keyframes fadeSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(28px) scale(0.96);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .animate-in {
+            animation: fadeSlideUp 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+        .animate-in-delay {
+            animation: fadeSlideUp 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s forwards;
+            opacity: 0;
+        }
+
+        /* Notification Overlay */
+        .notification-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 6, 23, 0.88);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .notification-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .notification-card {
+            background: rgba(18, 24, 42, 0.96);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 2.5rem;
+            padding: 44px 52px;
+            text-align: center;
+            box-shadow: 0 35px 70px rgba(0, 0, 0, 0.65), 0 0 100px rgba(52, 211, 153, 0.06);
+            transform: scale(0.65) translateY(40px);
+            opacity: 0;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+            position: relative;
+        }
+        .notification-overlay.show .notification-card {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        /* Checkmark SVG animation */
+        .checkmark-circle {
+            stroke: #34d399;
+            stroke-width: 3;
+            fill: none;
+            stroke-dasharray: 188;
+            stroke-dashoffset: 188;
+            stroke-linecap: round;
+        }
+        .checkmark-check {
+            stroke: #34d399;
+            stroke-width: 4.5;
+            fill: none;
+            stroke-dasharray: 60;
+            stroke-dashoffset: 60;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .notification-overlay.show .checkmark-circle {
+            animation: drawCircle 0.55s 0.25s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+        }
+        .notification-overlay.show .checkmark-check {
+            animation: drawCheck 0.38s 0.7s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+        }
+        @keyframes drawCircle {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+        @keyframes drawCheck {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .check-glow {
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(52, 211, 153, 0.22) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.55s 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .notification-overlay.show .check-glow {
+            transform: scale(1.6);
+        }
+
+        /* Confetti */
+        .confetti {
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            border-radius: 2px;
+            opacity: 0;
+        }
+        .notification-overlay.show .confetti {
+            animation: confettiBurst 0.9s 0.85s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        @keyframes confettiBurst {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: var(--confetti-end) scale(0.2) rotate(var(--confetti-rotate, 180deg));
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.35);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.55);
+        }
+
+        /* Ripple effect for day cells */
+        .day-cell .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0);
+            animation: rippleEffect 0.5s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes rippleEffect {
+            to {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .card-prism {
+                border-radius: 2rem;
+            }
+            .notification-card {
+                padding: 32px 28px;
+                border-radius: 2rem;
+            }
+            .digital-digit {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 gap-6 md:flex-row md:gap-8 lg:gap-12">
+
+    <!-- Ambient background -->
+    <div class="bg-mesh"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+
+    <!-- ==================== DATE PICKER CARD ==================== -->
+    <div class="card-prism rounded-[2.5rem] p-6 sm:p-7 w-full max-w-sm animate-in z-10" id="dateCard">
+        <div class="card-accent card-accent-tl"></div>
+        <div class="card-accent card-accent-br"></div>
+
+        <div class="relative z-10">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-indigo-500/12 flex items-center justify-center border border-indigo-500/15 shadow-lg shadow-indigo-500/5">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold tracking-tight text-white leading-tight">Date</h2>
+                        <p class="text-[11px] text-slate-500 font-medium tracking-wide" id="selectedDateLabel">Select a date</p>
+                    </div>
+                </div>
+                <div class="flex gap-1.5">
+                    <button id="prevMonth" class="nav-btn w-9 h-9 flex items-center justify-center rounded-xl bg-white/5 text-slate-400 border border-white/5">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button id="nextMonth" class="nav-btn w-9 h-9 flex items-center justify-center rounded-xl bg-white/5 text-slate-400 border border-white/5">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Month / Year -->
+            <div class="flex items-center justify-center gap-3 mb-6">
+                <span class="text-2xl font-bold text-white tracking-tight" id="monthLabel">October</span>
+                <span class="text-sm font-semibold text-indigo-300/80 bg-indigo-900/25 px-3.5 py-1.5 rounded-full border border-indigo-500/15" id="yearLabel">2026</span>
+            </div>
+
+            <!-- Weekday headers -->
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+
+            <!-- Days grid -->
+            <div class="grid grid-cols-7 gap-1.5 text-center" id="daysGrid">
+                <!-- JS fills this -->
+            </div>
+
+            <!-- Selected date info bar -->
+            <div class="selection-bar px-4 py-3 mt-5 flex items-center justify-between" id="selectionBar" style="display:none;">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-2.5 h-2.5 rounded-full bg-indigo-400 shadow-lg shadow-indigo-400/40"></div>
+                    <span class="text-sm font-semibold text-indigo-200" id="selectionText"></span>
+                </div>
+                <button class="text-xs text-slate-400 hover:text-white transition-colors px-2 py-1 rounded-lg hover:bg-white/5" id="clearDate">Clear</button>
+            </div>
+
+            <!-- Legend + Actions -->
+            <div class="flex items-center justify-between mt-5 pt-5 border-t border-white/[0.06]">
+                <div class="flex gap-4 text-[11px] text-slate-500">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-md bg-gradient-to-br from-indigo-500 to-purple-500 inline-block shadow-sm shadow-indigo-500/30"></span> Selected
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-md border-2 border-indigo-300/50 inline-block"></span> Today
+                    </span>
+                </div>
+                <div class="flex gap-2">
+                    <button class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors rounded-xl hover:bg-white/5" id="cancelDate">Cancel</button>
+                    <button class="btn-glow-indigo px-5 py-2.5 text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition-all active:scale-95" id="applyDate">Apply</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TIME PICKER CARD ==================== -->
+    <div class="card-prism rounded-[2.5rem] p-6 sm:p-7 w-full max-w-sm flex flex-col items-center animate-in-delay z-10" id="timeCard">
+        <div class="card-accent card-accent-tl"></div>
+        <div class="card-accent card-accent-br"></div>
+
+        <div class="relative z-10 w-full flex flex-col items-center">
+            <!-- Header -->
+            <div class="w-full flex items-center justify-between mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-rose-500/12 flex items-center justify-center border border-rose-500/15 shadow-lg shadow-rose-500/5">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold tracking-tight text-white leading-tight">Time</h2>
+                        <p class="text-[11px] text-slate-500 font-medium tracking-wide" id="selectedTimeLabel">Select time</p>
+                    </div>
+                </div>
+                <div class="flex bg-white/5 p-1 rounded-xl text-xs font-bold border border-white/5">
+                    <button class="ampm-btn active-ampm px-4 py-1.5 rounded-lg transition-all" id="amBtn">AM</button>
+                    <button class="ampm-btn px-4 py-1.5 rounded-lg text-slate-400 transition-all" id="pmBtn">PM</button>
+                </div>
+            </div>
+
+            <!-- Digital Clock Display -->
+            <div class="digital-clock-container glow-pulse rounded-3xl px-6 py-7 mb-6 w-full flex flex-col items-center">
+                <div class="flex items-center justify-center gap-1.5 relative z-10">
+                    <!-- Hour -->
+                    <div class="flex flex-col items-center" id="hourBox">
+                        <button class="text-slate-600 hover:text-rose-300 text-xs mb-1.5 transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5" id="hourUp">
+                            <i class="fa-solid fa-chevron-up"></i>
+                        </button>
+                        <span class="digital-digit text-6xl sm:text-7xl font-extrabold text-white tracking-tight" id="hourDisplay">10</span>
+                        <button class="text-slate-600 hover:text-rose-300 text-xs mt-1.5 transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5" id="hourDown">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <span class="text-[10px] text-slate-600 uppercase tracking-widest mt-1.5 font-semibold">Hour</span>
+                    </div>
+
+                    <span class="text-5xl sm:text-6xl font-bold text-rose-400 pulse-colon select-none mx-1 -mt-8">:</span>
+
+                    <!-- Minute -->
+                    <div class="flex flex-col items-center" id="minuteBox">
+                        <button class="text-slate-600 hover:text-rose-300 text-xs mb-1.5 transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5" id="minuteUp">
+                            <i class="fa-solid fa-chevron-up"></i>
+                        </button>
+                        <span class="digital-digit text-6xl sm:text-7xl font-extrabold text-rose-300 tracking-tight" id="minuteDisplay">10</span>
+                        <button class="text-slate-600 hover:text-rose-300 text-xs mt-1.5 transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5" id="minuteDown">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <span class="text-[10px] text-slate-600 uppercase tracking-widest mt-1.5 font-semibold">Min</span>
+                    </div>
+
+                    <!-- Seconds ring -->
+                    <div class="flex flex-col items-center ml-3 -mt-8">
+                        <div class="relative w-16 h-16 flex items-center justify-center">
+                            <svg viewBox="0 0 60 60" class="absolute inset-0 w-full h-full -rotate-90">
+                                <circle cx="30" cy="30" r="26" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="3"/>
+                                <circle id="secondsRing" cx="30" cy="30" r="26" fill="none" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"
+                                stroke-dasharray="163.36" stroke-dashoffset="163.36" class="seconds-ring" opacity="0.55"/>
+                            </svg>
+                            <span class="digital-digit text-2xl font-bold text-slate-300 relative z-10" id="secondsDisplay">00</span>
+                        </div>
+                        <span class="text-[10px] text-slate-600 uppercase tracking-widest mt-1.5 font-semibold">Sec</span>
+                    </div>
+                </div>
+
+                <!-- AM/PM label -->
+                <span class="text-sm font-bold text-rose-400/60 uppercase tracking-widest mt-4 relative z-10" id="ampmLabel">AM</span>
+            </div>
+
+            <!-- Quick time chips -->
+            <div class="flex flex-wrap gap-2.5 mt-1 mb-5 justify-center" id="timeChips">
+                <!-- JS populates -->
+            </div>
+
+            <!-- Actions -->
+            <div class="w-full flex items-center justify-between mt-3 pt-5 border-t border-white/[0.06]">
+                <div class="flex items-center gap-2.5 text-xs text-slate-400">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <span id="timeFooterLabel" class="font-medium">10:10 AM</span>
+                </div>
+                <div class="flex gap-2">
+                    <button class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors rounded-xl hover:bg-white/5" id="cancelTime">Cancel</button>
+                    <button class="btn-glow-rose px-5 py-2.5 text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded-xl transition-all active:scale-95" id="confirmTime">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NOTIFICATION OVERLAY ==================== -->
+    <div class="notification-overlay" id="notificationOverlay">
+        <div class="notification-card">
+            <div class="relative flex items-center justify-center mb-6">
+                <div class="check-glow"></div>
+                <!-- Confetti particles -->
+                <div class="confetti bg-emerald-400" style="--confetti-end: translate(-55px, -65px); --confetti-rotate: 220deg;"></div>
+                <div class="confetti bg-indigo-400" style="--confetti-end: translate(60px, -55px); --confetti-rotate: 160deg; animation-delay: 0.98s;"></div>
+                <div class="confetti bg-rose-400" style="--confetti-end: translate(-45px, 60px); --confetti-rotate: 280deg; animation-delay: 1.02s;"></div>
+                <div class="confetti bg-amber-400" style="--confetti-end: translate(65px, 45px); --confetti-rotate: 200deg; animation-delay: 1.08s;"></div>
+                <div class="confetti bg-sky-400" style="--confetti-end: translate(12px, -75px); --confetti-rotate: 140deg; animation-delay: 0.92s;"></div>
+                <div class="confetti bg-purple-400" style="--confetti-end: translate(-65px, 12px); --confetti-rotate: 320deg; animation-delay: 1.05s;"></div>
+                <div class="confetti bg-pink-400" style="--confetti-end: translate(50px, 65px); --confetti-rotate: 240deg; animation-delay: 0.99s;"></div>
+                <div class="confetti bg-teal-400" style="--confetti-end: translate(-25px, -58px); --confetti-rotate: 180deg; animation-delay: 0.95s;"></div>
+                <div class="confetti bg-orange-400" style="--confetti-end: translate(70px, -20px); --confetti-rotate: 260deg; animation-delay: 1.1s;"></div>
+                <div class="confetti bg-lime-400" style="--confetti-end: translate(-35px, 55px); --confetti-rotate: 300deg; animation-delay: 1.04s;"></div>
+                <svg width="90" height="90" viewBox="0 0 70 70" class="relative z-10">
+                    <circle class="checkmark-circle" cx="35" cy="35" r="30"/>
+                    <polyline class="checkmark-check" points="22,36 32,46 50,26"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2 tracking-tight" id="notifTitle">Confirmed!</h3>
+            <p class="text-sm text-slate-400 max-w-xs leading-relaxed" id="notifMsg">Your selection has been saved.</p>
+        </div>
+    </div>
+
+    <script>
+        // ========================
+        // DATE PICKER LOGIC
+        // ========================
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+            'November', 'December'
+        ];
+
+        const today = new Date();
+        let currentMonth = today.getMonth();
+        let currentYear = today.getFullYear();
+        let selectedDate = null;
+
+        const daysGrid = document.getElementById('daysGrid');
+        const monthLabel = document.getElementById('monthLabel');
+        const yearLabel = document.getElementById('yearLabel');
+        const selectedDateLabel = document.getElementById('selectedDateLabel');
+        const selectionBar = document.getElementById('selectionBar');
+        const selectionText = document.getElementById('selectionText');
+
+        function addRippleEffect(e, element) {
+            const ripple = document.createElement('span');
+            ripple.className = 'ripple';
+            const rect = element.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            ripple.style.width = ripple.style.height = `${size}px`;
+            ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+            ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+            element.appendChild(ripple);
+            ripple.addEventListener('animationend', () => ripple.remove());
+        }
+
+        function renderCalendar() {
+            daysGrid.innerHTML = '';
+            monthLabel.textContent = MONTHS[currentMonth];
+            yearLabel.textContent = currentYear;
+
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+            // Previous month trailing days
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const btn = document.createElement('button');
+                btn.className = 'day-cell prev-month';
+                btn.textContent = daysInPrevMonth - i;
+                btn.disabled = true;
+                daysGrid.appendChild(btn);
+            }
+
+            // Current month days
+            for (let d = 1; d <= daysInMonth; d++) {
+                const btn = document.createElement('button');
+                btn.className = 'day-cell';
+                btn.textContent = d;
+
+                const isToday = d === today.getDate() && currentMonth === today.getMonth() && currentYear === today
+                    .getFullYear();
+                const isSelected = selectedDate && d === selectedDate.getDate() && currentMonth === selectedDate
+                    .getMonth() && currentYear === selectedDate.getFullYear();
+
+                if (isSelected) {
+                    btn.classList.add('selected-day');
+                } else if (isToday) {
+                    btn.classList.add('today-ring');
+                }
+
+                btn.addEventListener('click', (e) => {
+                    addRippleEffect(e, btn);
+                    selectDate(d);
+                });
+                daysGrid.appendChild(btn);
+            }
+
+            // Fill remaining cells
+            const totalCells = firstDay + daysInMonth;
+            const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+            for (let i = 1; i <= remaining; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'day-cell prev-month';
+                btn.textContent = i;
+                btn.disabled = true;
+                daysGrid.appendChild(btn);
+            }
+        }
+
+        function selectDate(day) {
+            selectedDate = new Date(currentYear, currentMonth, day);
+            renderCalendar();
+            const formatted = selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short',
+                day: 'numeric', year: 'numeric' });
+            selectedDateLabel.textContent = formatted;
+            selectionText.textContent = formatted;
+            selectionBar.style.display = 'flex';
+            // Re-trigger animation
+            selectionBar.style.animation = 'none';
+            selectionBar.offsetHeight;
+            selectionBar.style.animation = 'barSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        }
+
+        document.getElementById('prevMonth').addEventListener('click', () => {
+            currentMonth--;
+            if (currentMonth < 0) { currentMonth = 11;
+                currentYear--; }
+            renderCalendar();
+        });
+        document.getElementById('nextMonth').addEventListener('click', () => {
+            currentMonth++;
+            if (currentMonth > 11) { currentMonth = 0;
+                currentYear++; }
+            renderCalendar();
+        });
+        document.getElementById('clearDate').addEventListener('click', () => {
+            selectedDate = null;
+            selectedDateLabel.textContent = 'Select a date';
+            selectionBar.style.display = 'none';
+            renderCalendar();
+        });
+        document.getElementById('cancelDate').addEventListener('click', () => {
+            selectedDate = null;
+            selectedDateLabel.textContent = 'Select a date';
+            selectionBar.style.display = 'none';
+            renderCalendar();
+        });
+        document.getElementById('applyDate').addEventListener('click', () => {
+            if (selectedDate) {
+                showToast('Date applied: ' + selectedDate.toLocaleDateString('en-US', { month: 'short',
+                    day: 'numeric', year: 'numeric' }));
+            } else {
+                showToast('Please select a date first', 'Notice');
+            }
+        });
+
+        renderCalendar();
+
+        // ========================
+        // TIME PICKER LOGIC
+        // ========================
+        let selectedHour = 10;
+        let selectedMinute = 10;
+        let isPM = false;
+
+        const hourDisplay = document.getElementById('hourDisplay');
+        const minuteDisplay = document.getElementById('minuteDisplay');
+        const ampmLabel = document.getElementById('ampmLabel');
+        const timeFooterLabel = document.getElementById('timeFooterLabel');
+        const selectedTimeLabel = document.getElementById('selectedTimeLabel');
+        const secondsDisplay = document.getElementById('secondsDisplay');
+        const secondsRing = document.getElementById('secondsRing');
+        const RING_CIRCUMFERENCE = 2 * Math.PI * 26;
+
+        function updateTimeDisplay() {
+            hourDisplay.textContent = String(selectedHour).padStart(2, '0');
+            minuteDisplay.textContent = String(selectedMinute).padStart(2, '0');
+            const period = isPM ? 'PM' : 'AM';
+            ampmLabel.textContent = period;
+            const timeStr =
+                `${String(selectedHour).padStart(2, '0')}:${String(selectedMinute).padStart(2, '0')} ${period}`;
+            timeFooterLabel.textContent = timeStr;
+            selectedTimeLabel.textContent = timeStr;
+            renderTimeChips();
+        }
+
+        function tickSeconds() {
+            const now = new Date();
+            const sec = now.getSeconds();
+            secondsDisplay.textContent = String(sec).padStart(2, '0');
+            const offset = RING_CIRCUMFERENCE - (sec / 60) * RING_CIRCUMFERENCE;
+            secondsRing.setAttribute('stroke-dashoffset', offset);
+            requestAnimationFrame(() => {
+                setTimeout(tickSeconds, 1000 - now.getMilliseconds());
+            });
+        }
+
+        // Hour controls
+        document.getElementById('hourUp').addEventListener('click', () => {
+            selectedHour = selectedHour >= 12 ? 1 : selectedHour + 1;
+            updateTimeDisplay();
+        });
+        document.getElementById('hourDown').addEventListener('click', () => {
+            selectedHour = selectedHour <= 1 ? 12 : selectedHour - 1;
+            updateTimeDisplay();
+        });
+
+        // Minute controls
+        document.getElementById('minuteUp').addEventListener('click', () => {
+            selectedMinute = (selectedMinute + 1) % 60;
+            updateTimeDisplay();
+        });
+        document.getElementById('minuteDown').addEventListener('click', () => {
+            selectedMinute = selectedMinute <= 0 ? 59 : selectedMinute - 1;
+            updateTimeDisplay();
+        });
+
+        // Scroll wheel
+        document.getElementById('hourBox').addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) { selectedHour = selectedHour >= 12 ? 1 : selectedHour + 1; } else { selectedHour =
+                    selectedHour <= 1 ? 12 : selectedHour - 1; }
+            updateTimeDisplay();
+        }, { passive: false });
+
+        document.getElementById('minuteBox').addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) { selectedMinute = (selectedMinute + 1) % 60; } else { selectedMinute =
+                    selectedMinute <= 0 ? 59 : selectedMinute - 1; }
+            updateTimeDisplay();
+        }, { passive: false });
+
+        // AM/PM
+        document.getElementById('amBtn').addEventListener('click', () => {
+            isPM = false;
+            document.getElementById('amBtn').classList.add('active-ampm');
+            document.getElementById('pmBtn').classList.remove('active-ampm');
+            document.getElementById('pmBtn').classList.add('text-slate-400');
+            updateTimeDisplay();
+        });
+        document.getElementById('pmBtn').addEventListener('click', () => {
+            isPM = true;
+            document.getElementById('pmBtn').classList.add('active-ampm');
+            document.getElementById('amBtn').classList.remove('active-ampm');
+            document.getElementById('amBtn').classList.add('text-slate-400');
+            updateTimeDisplay();
+        });
+
+        // Time chips
+        const quickTimes = [
+            { h: 9, m: 0 }, { h: 9, m: 30 }, { h: 10, m: 0 }, { h: 10, m: 30 },
+            { h: 11, m: 0 }, { h: 12, m: 0 }, { h: 12, m: 30 }, { h: 1, m: 0 }
+        ];
+
+        function renderTimeChips() {
+            const container = document.getElementById('timeChips');
+            container.innerHTML = '';
+            quickTimes.forEach(t => {
+                const btn = document.createElement('button');
+                const label = `${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}`;
+                btn.textContent = label;
+                btn.className =
+                    'time-chip px-4 py-2 rounded-full text-xs font-medium bg-white/5 text-slate-300';
+                if (t.h === selectedHour && t.m === selectedMinute) {
+                    btn.classList.add('active');
+                    btn.classList.remove('bg-white/5', 'text-slate-300');
+                }
+                btn.addEventListener('click', () => {
+                    selectedHour = t.h;
+                    selectedMinute = t.m;
+                    updateTimeDisplay();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        // Cancel / Confirm
+        document.getElementById('cancelTime').addEventListener('click', () => {
+            selectedHour = 12;
+            selectedMinute = 0;
+            isPM = false;
+            document.getElementById('amBtn').classList.add('active-ampm');
+            document.getElementById('pmBtn').classList.remove('active-ampm');
+            document.getElementById('pmBtn').classList.add('text-slate-400');
+            updateTimeDisplay();
+        });
+        document.getElementById('confirmTime').addEventListener('click', () => {
+            const period = isPM ? 'PM' : 'AM';
+            showToast(
+                `Time confirmed: ${String(selectedHour).padStart(2, '0')}:${String(selectedMinute).padStart(2, '0')} ${period}`
+                );
+        });
+
+        // ========================
+        // NOTIFICATION
+        // ========================
+        let notifTimeout = null;
+
+        function showToast(msg, title = 'Confirmed!') {
+            const overlay = document.getElementById('notificationOverlay');
+            document.getElementById('notifTitle').textContent = title;
+            document.getElementById('notifMsg').textContent = msg;
+
+            overlay.classList.remove('show');
+            void overlay.offsetWidth;
+            overlay.classList.add('show');
+
+            if (notifTimeout) clearTimeout(notifTimeout);
+            notifTimeout = setTimeout(() => {
+                overlay.classList.remove('show');
+            }, 3400);
+        }
+
+        document.getElementById('notificationOverlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('notificationOverlay')) {
+                document.getElementById('notificationOverlay').classList.remove('show');
+                if (notifTimeout) clearTimeout(notifTimeout);
+            }
+        });
+
+        // ========================
+        // INIT
+        // ========================
+        updateTimeDisplay();
+        tickSeconds();
+
+        // Keyboard navigation for time
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp' && document.activeElement === document.getElementById('hourBox')) {
+                e.preventDefault();
+                selectedHour = selectedHour >= 12 ? 1 : selectedHour + 1;
+                updateTimeDisplay();
+            }
+            if (e.key === 'ArrowDown' && document.activeElement === document.getElementById('hourBox')) {
+                e.preventDefault();
+                selectedHour = selectedHour <= 1 ? 12 : selectedHour - 1;
+                updateTimeDisplay();
+            }
+            if (e.key === 'ArrowUp' && document.activeElement === document.getElementById('minuteBox')) {
+                e.preventDefault();
+                selectedMinute = (selectedMinute + 1) % 60;
+                updateTimeDisplay();
+            }
+            if (e.key === 'ArrowDown' && document.activeElement === document.getElementById('minuteBox')) {
+                e.preventDefault();
+                selectedMinute = selectedMinute <= 0 ? 59 : selectedMinute - 1;
+                updateTimeDisplay();
+            }
+        });
+
+        console.log('%c✨ Prism · Date & Time Picker %cReady',
+            'font-size:16px;color:#a5b4fc;font-weight:bold;',
+            'font-size:12px;color:#94a3b8;');
+        console.log('%cDesign by Creative Professional Studio',
+        'font-size:11px;color:#64748b;font-style:italic;');
+    </script>
+</body>
+</html>
